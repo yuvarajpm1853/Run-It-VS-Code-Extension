@@ -21,6 +21,9 @@ async function activate(context) {
   activateJSDebugger();
   detectPlaywright();
   updateHeadlessContext();
+  updateCDPContext();
+  updateScreenRecorderContext();
+
   let exePath = await updateExecuteScriptContext();
 
   vscode.window.onDidChangeActiveTerminal(checkActiveTerminal);
@@ -100,7 +103,7 @@ async function activate(context) {
   const runWithPlaywright = vscode.commands.registerCommand(
     'oneClickRun.runWithPlaywright',
     async function (arg1, arg2) {
-      let { relativePath }  = getRelativePath(arg1, arg2);
+      let { relativePath } = getRelativePath(arg1, arg2);
       await runCmdInTerminal(
         `npx playwright test ${relativePath}`,
         'Playwright Headless Terminal',
@@ -112,7 +115,7 @@ async function activate(context) {
   const runWithPlaywrightHeaded = vscode.commands.registerCommand(
     'oneClickRun.runWithPlaywrightHeaded',
     async function (arg1, arg2) {
-      let { relativePath }  = getRelativePath(arg1, arg2);
+      let { relativePath } = getRelativePath(arg1, arg2);
       await runCmdInTerminal(
         `npx playwright test ${relativePath} --headed`,
         'Playwright Headed Terminal',
@@ -127,7 +130,7 @@ async function activate(context) {
   const runWithPlaywrightDebug = vscode.commands.registerCommand(
     'oneClickRun.runWithPlaywrightDebug',
     async function (arg1, arg2) {
-      let { relativePath }  = getRelativePath(arg1, arg2);
+      let { relativePath } = getRelativePath(arg1, arg2);
       await openJsDebugTerminalWithCwd(`npx playwright test ${relativePath}`);
       vscode.window.setStatusBarMessage(`✅ Running: ${relativePath}`, 3000);
     }
@@ -135,7 +138,7 @@ async function activate(context) {
   const runWithPlaywrightDebugHeaded = vscode.commands.registerCommand(
     'oneClickRun.runWithPlaywrightDebugHeaded',
     async function (arg1, arg2) {
-      let { relativePath }  = getRelativePath(arg1, arg2);
+      let { relativePath } = getRelativePath(arg1, arg2);
       await openJsDebugTerminalWithCwd(
         `npx playwright test ${relativePath} --headed`
       );
@@ -182,13 +185,15 @@ async function activate(context) {
   let setHeadlessTrue = vscode.commands.registerCommand(
     'oneClickRun.setHeadlessTrue',
     async function () {
-      await updateHeadlessValue();
+      await updateValue('HEADLESS');
+      await updateHeadlessContext();
     }
   );
   let setHeadlessFalse = vscode.commands.registerCommand(
     'oneClickRun.setHeadlessFalse',
     async function () {
-      await updateHeadlessValue();
+      await updateValue('HEADLESS');
+      await updateHeadlessContext();
     }
   );
   const runWithNode = vscode.commands.registerCommand(
@@ -197,7 +202,7 @@ async function activate(context) {
       let isJSFile = checkFileExtension('js');
       if (isJSFile) {
         3;
-        let { relativePath }  = getRelativePath(arg1, arg2);
+        let { relativePath } = getRelativePath(arg1, arg2);
         await runCmdInTerminal(`node ${relativePath}`, 'Node Terminal', false);
         vscode.window.setStatusBarMessage(`✅ Running: ${relativePath}`, 3000);
       }
@@ -208,7 +213,7 @@ async function activate(context) {
     async function (arg1, arg2) {
       let isJSFile = checkFileExtension('js');
       if (isJSFile) {
-        let { relativePath }  = getRelativePath(arg1, arg2);
+        let { relativePath } = getRelativePath(arg1, arg2);
         await openJsDebugTerminalWithCwd(`node ${relativePath}`);
         vscode.window.setStatusBarMessage(
           `✅ (Debug) Running: ${relativePath}`,
@@ -234,10 +239,49 @@ async function activate(context) {
       // vscode.commands.executeCommand('setContext', 'oneClickRun.gitBashRunning', true);
     }
   );
+  let setCDPTrue = vscode.commands.registerCommand(
+    'oneClickRun.setCDPTrue',
+    async function () {
+      await updateValue('CDP');
+      await updateCDPContext();
+    }
+  );
+  let setCDPFalse = vscode.commands.registerCommand(
+    'oneClickRun.setCDPFalse',
+    async function () {
+      await updateValue('CDP');
+      await updateCDPContext();
+    }
+  );
+  let setScreenRecorderTrue = vscode.commands.registerCommand(
+    'oneClickRun.setScreenRecorderTrue',
+    async function () {
+      await updateValue('SCREEN_RECORDER');
+      await updateScreenRecorderContext();
+    }
+  );
+  let setScreenRecorderFalse = vscode.commands.registerCommand(
+    'oneClickRun.setScreenRecorderFalse',
+    async function () {
+      await updateValue('SCREEN_RECORDER');
+      await updateScreenRecorderContext();
+    }
+  );
+  const startCDPBrowser = vscode.commands.registerCommand(
+    'oneClickRun.startCDPBrowser',
+    async function (arg1, arg2) {
+      let cdpBrowserPath = await readKeyValueFromEnv('CDP_BROWSER');
+      let path = cdpBrowserPath[1].replace(/^"|"$/g, '');
+      await runCmdInTerminal(path, 'Start CDP Browser', true);
+      vscode.window.setStatusBarMessage(`✅ Opening CDP Browser`, 3000);
+    }
+  );
 
   vscode.workspace.onDidSaveTextDocument((doc) => {
     if (doc.fileName.endsWith('.env')) {
       updateHeadlessContext();
+      updateCDPContext();
+      updateScreenRecorderContext();
     }
   });
   context.subscriptions.push(copyFileRelativePath);
@@ -258,6 +302,11 @@ async function activate(context) {
   context.subscriptions.push(playwrightServe);
   context.subscriptions.push(runWithPlaywrightHeaded);
   context.subscriptions.push(runWithPlaywrightDebugHeaded);
+  context.subscriptions.push(setCDPTrue);
+  context.subscriptions.push(setCDPFalse);
+  context.subscriptions.push(setScreenRecorderTrue);
+  context.subscriptions.push(setScreenRecorderFalse);
+  context.subscriptions.push(startCDPBrowser);
 
   setInterval(updateGitBashContext, 3000);
   setInterval(updateAllureContext, 3000);
@@ -349,7 +398,7 @@ function updateEnvFile(testPath) {
 }
 
 function updateEnvWithRelativePath(arg1, arg2) {
-  let { relativePath }  = getRelativePath(arg1, arg2);
+  let { relativePath } = getRelativePath(arg1, arg2);
 
   // checking isDirectory
   // relativePath = resolveRelativeTestPath(relativePath);
@@ -367,9 +416,9 @@ async function runCmdInTerminal(
 ) {
   // const name = vscode.window.activeTerminal?.name;
   let terminal;
-// 
+  //
   // if (name !== terminalName) {
-    terminal = vscode.window.createTerminal(terminalName);
+  terminal = vscode.window.createTerminal(terminalName);
   // } else terminal = vscode.window.activeTerminal;
 
   await terminal.show(true);
@@ -580,7 +629,7 @@ function checkFileExtension(ext) {
 
   return true;
 }
-function readHeadlessFromEnv() {
+function readKeyValueFromEnv(key, isBoolean) {
   const workspace = vscode.workspace.workspaceFolders?.[0];
   if (!workspace) return null;
 
@@ -589,13 +638,16 @@ function readHeadlessFromEnv() {
 
   const content = fs.readFileSync(envPath, 'utf8');
 
-  const match = content.match(/^HEADLESS\s*=\s*(true|false)/im);
+  // const regex = new RegExp(`^${key}\\s*=\\s*(true|false)`, 'im');
+  const regex = new RegExp(`^${key}\\s*=\\s*(.+)$`, 'im');
+  const match = content.match(regex);
   if (!match) return null;
 
-  return match[1].toLowerCase() === 'true';
+  if (isBoolean) return match[1].toLowerCase() === 'true';
+  else return match;
 }
 async function updateHeadlessContext() {
-  const headless = readHeadlessFromEnv();
+  const headless = readKeyValueFromEnv('HEADLESS', true);
 
   await vscode.commands.executeCommand(
     'setContext',
@@ -610,7 +662,7 @@ async function updateHeadlessContext() {
   );
 }
 
-async function updateHeadlessValue() {
+async function updateValue(key) {
   const workspace = vscode.workspace.workspaceFolders?.[0];
   if (!workspace) return;
 
@@ -619,18 +671,15 @@ async function updateHeadlessValue() {
 
   let content = fs.readFileSync(envPath, 'utf8');
 
-  const current = readHeadlessFromEnv();
+  const current = readKeyValueFromEnv(key, true);
   const next = !current;
 
-  content = content.replace(
-    /^HEADLESS\s*=\s*(true|false)/im,
-    `HEADLESS=${next}`
-  );
+  const regex = new RegExp(`^${key}\\s*=\\s*.*$`, 'im');
+  content = content.replace(regex, `${key}=${next}`);
 
   fs.writeFileSync(envPath, content);
-  await updateHeadlessContext();
 
-  vscode.window.setStatusBarMessage(`✅ Headless set to ${next}`, 3000);
+  vscode.window.setStatusBarMessage(`✅ ${key} set to ${next}`, 3000);
 }
 
 async function updateGitBashContext() {
@@ -746,6 +795,36 @@ async function updateAllureContext() {
     'setContext',
     'oneClickRun.hasAllureResults',
     exists
+  );
+}
+async function updateCDPContext() {
+  const cdp = readKeyValueFromEnv('CDP', true);
+
+  await vscode.commands.executeCommand(
+    'setContext',
+    'oneClickRun.hasCDP',
+    cdp !== null
+  );
+
+  await vscode.commands.executeCommand(
+    'setContext',
+    'oneClickRun.cdpValue',
+    cdp
+  );
+}
+async function updateScreenRecorderContext() {
+  const cdp = readKeyValueFromEnv('SCREEN_RECORDER', true);
+
+  await vscode.commands.executeCommand(
+    'setContext',
+    'oneClickRun.hasScreenRecorder',
+    cdp !== null
+  );
+
+  await vscode.commands.executeCommand(
+    'setContext',
+    'oneClickRun.screenRecorderValue',
+    cdp
   );
 }
 function deactivate() {}

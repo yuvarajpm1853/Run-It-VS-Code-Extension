@@ -2,7 +2,7 @@
   "name": "OneClickRun",
   "displayName": "OneClickRun",
   "description": "A productivity-focused extension for running automation scripts with terminal & debug , including Playwright & Allure.",
-  "version": "3.8.8",
+  "version": "4.0.0",
   "publisher": "yuvarajpm1853",
   "engines": {
     "vscode": "^1.100.1"
@@ -70,6 +70,26 @@
       {
         "command": "oneClickRun.runWithPlaywrightDebugHeaded",
         "title": "Run with Playwright (Headed+Debug)"
+      },
+      {
+        "command": "oneClickRun.setCDPTrue",
+        "title": "Set CDP to true"
+      },
+      {
+        "command": "oneClickRun.setCDPFalse",
+        "title": "Set CDP to false"
+      },
+      {
+        "command": "oneClickRun.setScreenRecorderTrue",
+        "title": "Set ScreenRecorder to true"
+      },
+      {
+        "command": "oneClickRun.setScreenRecorderFalse",
+        "title": "Set ScreenRecorder to false"
+      },
+      {
+        "command": "oneClickRun.startCDPBrowser",
+        "title": "Start CDP Browser"
       },
       {
         "command": "oneClickRun.setHeadlessTrue",
@@ -148,11 +168,10 @@
           "command": "copyRelativePath.Workspace",
           "group": "0_copypath@1"
         },
-                {
+        {
           "command": "copyDirRelativePath.Workspace",
           "group": "0_copypath@2"
         },
-
         {
           "command": "oneClickRun.setHeadlessTrue",
           "when": "oneClickRun.hasHeadless && oneClickRun.headlessValue == false",
@@ -234,13 +253,37 @@
           "group": "0_copypath0@1"
         },
         {
+          "command": "oneClickRun.setCDPTrue",
+          "when": "oneClickRun.hasCDP && oneClickRun.cdpValue == false",
+          "group": "0_copypath01@1"
+        },
+        {
+          "command": "oneClickRun.setCDPFalse",
+          "when": "oneClickRun.hasCDP && oneClickRun.cdpValue == true",
+          "group": "0_copypath01@1"
+        },
+        {
+          "command": "oneClickRun.startCDPBrowser",
+          "group": "0_copypath01@2"
+        },
+        {
           "command": "oneClickRun.setHeadlessTrue",
           "when": "oneClickRun.hasHeadless && oneClickRun.headlessValue == false",
-          "group": "0_copypath1@2"
+          "group": "0_copypath1@1"
         },
         {
           "command": "oneClickRun.setHeadlessFalse",
           "when": "oneClickRun.hasHeadless && oneClickRun.headlessValue == true",
+          "group": "0_copypath1@1"
+        },
+        {
+          "command": "oneClickRun.setScreenRecorderTrue",
+          "when": "oneClickRun.hasScreenRecorder && oneClickRun.screenRecorderValue == false",
+          "group": "0_copypath1@2"
+        },
+        {
+          "command": "oneClickRun.setScreenRecorderFalse",
+          "when": "oneClickRun.hasScreenRecorder && oneClickRun.screenRecorderValue == true",
           "group": "0_copypath1@2"
         },
         {
