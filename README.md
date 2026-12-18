@@ -4,13 +4,21 @@ RunIt (OneClickRun) is a Visual Studio Code extension that streamlines running t
 
 ## Features
 
-- Instantly run or debug test scripts using executionScripts.sh
+- Run or debug `.js` and `.spec.ts` files using `executeScripts.sh` in the workspace root or `tests/`
 - Generate and serve Allure reports with one click
 - Run tests with Playwright (auto-detects Playwright in your workspace)
 - Copy relative file paths directly from the context menu
 - Context menu and editor integration for quick access
 - Customizable keybindings for all major actions
-- Conditional menu options (e.g., Playwright actions only appear for `spec.js` files and when Playwright is present)
+- Conditional menus and shortcuts: Playwright requires a `.spec.js` or `.spec.ts` file and a Playwright dependency in the workspace `package.json`. Node.js actions are for other `.js` files.
+- The CDP Browser action appears when `CDP_BROWSER` is set in the workspace `.env`. Close All Git Bash is available only on Windows while Git Bash is running.
+- The editor menu and Command Palette show environment options only when the workspace root `.env` contains the required assignments. Save manual edits to refresh the options. Commented assignments count for comment actions, but not for value pickers.
+- Choose **Change TEST_ENV** to set an existing `TEST_ENV` to `cst`, `edog`, `daily`, `dxt`, `msit`, `canary1`, or `canary2`.
+- In the same menu, choose **Change TEST_STORAGE** to set `TEST_STORAGE` to `fabricsql` or `onelake` in the workspace root `.env`.
+- When the saved value matches a choice, the editor menu and Command Palette include it in the label (for example, **Change TEST_ENV (daily)**). Both pickers also show the saved value before you switch.
+- For `FLAG`, `SHARDS`, and `TAGS`, choose **Comment** when the line is active or **Uncomment** when it's commented out. The value is preserved.
+- **Edit TAGS Value** opens an input box pre-filled with the current `TAGS` value (also shown in its title). It's available when `.env` has exactly one `TAGS` line, active or commented, and keeps the line's comment state.
+- **Comment Quickship** appears when either `LOCAL_EXTENSION_URL` or `LOCAL_EXTENSION_NAME` is active. **Uncomment Quickship** appears when both are commented out. The action updates both lines together without changing their values, and both keys must exist exactly once.
 - Status messages for script execution and reporting
 
 ## Keybindings

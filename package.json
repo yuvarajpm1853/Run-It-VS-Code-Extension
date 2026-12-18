@@ -1,8 +1,8 @@
 {
   "name": "OneClickRun",
   "displayName": "OneClickRun",
-  "description": "A productivity-focused extension for running automation scripts with terminal & debug , including Playwright & Allure.",
-  "version": "4.0.0",
+  "description": "Run and debug automation scripts, run Playwright tests, and open Playwright and Allure reports from VS Code.",
+  "version": "4.2.0",
   "publisher": "yuvarajpm1853",
   "engines": {
     "vscode": "^1.100.1"
@@ -14,7 +14,11 @@
     "Other"
   ],
   "activationEvents": [
-    "*"
+    "onStartupFinished",
+    "onCommand:oneClickRun.toggleFlagComment",
+    "onCommand:oneClickRun.toggleQuickship",
+    "onCommand:oneClickRun.toggleShards",
+    "onCommand:oneClickRun.toggleTags"
   ],
   "main": "extension.js",
   "contributes": {
@@ -73,31 +77,102 @@
       },
       {
         "command": "oneClickRun.setCDPTrue",
-        "title": "Set CDP to true"
+        "title": "Set CDP to true",
+        "enablement": "oneClickRun.hasCDP"
       },
       {
         "command": "oneClickRun.setCDPFalse",
-        "title": "Set CDP to false"
+        "title": "Set CDP to false",
+        "enablement": "oneClickRun.hasCDP"
       },
       {
         "command": "oneClickRun.setScreenRecorderTrue",
-        "title": "Set ScreenRecorder to true"
+        "title": "Set ScreenRecorder to true",
+        "enablement": "oneClickRun.hasScreenRecorder"
       },
       {
         "command": "oneClickRun.setScreenRecorderFalse",
-        "title": "Set ScreenRecorder to false"
+        "title": "Set ScreenRecorder to false",
+        "enablement": "oneClickRun.hasScreenRecorder"
       },
       {
         "command": "oneClickRun.startCDPBrowser",
-        "title": "Start CDP Browser"
+        "title": "Start CDP Browser",
+        "enablement": "oneClickRun.hasCDPBrowser"
       },
       {
         "command": "oneClickRun.setHeadlessTrue",
-        "title": "Set Headless to true"
+        "title": "Set Headless to true",
+        "enablement": "oneClickRun.hasHeadless"
       },
       {
         "command": "oneClickRun.setHeadlessFalse",
-        "title": "Set Headless to false"
+        "title": "Set Headless to false",
+        "enablement": "oneClickRun.hasHeadless"
+      },
+      {
+        "command": "oneClickRun.changeTestEnv",
+        "title": "Change TEST_ENV",
+        "enablement": "oneClickRun.hasTestEnv"
+      },
+      {
+        "command": "oneClickRun.changeTestStorage",
+        "title": "Change TEST_STORAGE",
+        "enablement": "oneClickRun.hasTestStorage"
+      },
+      { "command": "oneClickRun.changeTestEnv.cst", "title": "Change TEST_ENV (cst)", "enablement": "oneClickRun.testEnvMenuValue == cst" },
+      { "command": "oneClickRun.changeTestEnv.edog", "title": "Change TEST_ENV (edog)", "enablement": "oneClickRun.testEnvMenuValue == edog" },
+      { "command": "oneClickRun.changeTestEnv.daily", "title": "Change TEST_ENV (daily)", "enablement": "oneClickRun.testEnvMenuValue == daily" },
+      { "command": "oneClickRun.changeTestEnv.dxt", "title": "Change TEST_ENV (dxt)", "enablement": "oneClickRun.testEnvMenuValue == dxt" },
+      { "command": "oneClickRun.changeTestEnv.msit", "title": "Change TEST_ENV (msit)", "enablement": "oneClickRun.testEnvMenuValue == msit" },
+      { "command": "oneClickRun.changeTestEnv.canary1", "title": "Change TEST_ENV (canary1)", "enablement": "oneClickRun.testEnvMenuValue == canary1" },
+      { "command": "oneClickRun.changeTestEnv.canary2", "title": "Change TEST_ENV (canary2)", "enablement": "oneClickRun.testEnvMenuValue == canary2" },
+      { "command": "oneClickRun.changeTestStorage.fabricsql", "title": "Change TEST_STORAGE (fabricsql)", "enablement": "oneClickRun.testStorageMenuValue == fabricsql" },
+      { "command": "oneClickRun.changeTestStorage.onelake", "title": "Change TEST_STORAGE (onelake)", "enablement": "oneClickRun.testStorageMenuValue == onelake" },
+      {
+        "command": "oneClickRun.commentFlag",
+        "title": "Comment FLAG",
+        "enablement": "oneClickRun.commentActionFlag == comment"
+      },
+      {
+        "command": "oneClickRun.uncommentFlag",
+        "title": "Uncomment FLAG",
+        "enablement": "oneClickRun.commentActionFlag == uncomment"
+      },
+      {
+        "command": "oneClickRun.commentQuickship",
+        "title": "Comment Quickship",
+        "enablement": "oneClickRun.commentActionQuickship == comment"
+      },
+      {
+        "command": "oneClickRun.uncommentQuickship",
+        "title": "Uncomment Quickship",
+        "enablement": "oneClickRun.commentActionQuickship == uncomment"
+      },
+      {
+        "command": "oneClickRun.commentShards",
+        "title": "Comment SHARDS",
+        "enablement": "oneClickRun.commentActionShards == comment"
+      },
+      {
+        "command": "oneClickRun.uncommentShards",
+        "title": "Uncomment SHARDS",
+        "enablement": "oneClickRun.commentActionShards == uncomment"
+      },
+      {
+        "command": "oneClickRun.commentTags",
+        "title": "Comment TAGS",
+        "enablement": "oneClickRun.commentActionTags == comment"
+      },
+      {
+        "command": "oneClickRun.uncommentTags",
+        "title": "Uncomment TAGS",
+        "enablement": "oneClickRun.commentActionTags == uncomment"
+      },
+      {
+        "command": "oneClickRun.editTags",
+        "title": "Edit TAGS Value",
+        "enablement": "oneClickRun.commentActionTags"
       },
       {
         "command": "oneClickRun.runWithNode",
@@ -109,10 +184,40 @@
       },
       {
         "command": "oneClickRun.closeAllGitBash",
-        "title": "Close All GitBash"
+        "title": "Close All Git Bash",
+        "enablement": "isWindows && oneClickRun.gitBashRunning"
       }
     ],
     "menus": {
+      "commandPalette": [
+        { "command": "oneClickRun.changeTestEnv", "when": "oneClickRun.testEnvMenuValue == other" },
+        { "command": "oneClickRun.changeTestStorage", "when": "oneClickRun.testStorageMenuValue == other" },
+        { "command": "oneClickRun.changeTestEnv.cst", "when": "oneClickRun.testEnvMenuValue == cst" },
+        { "command": "oneClickRun.changeTestEnv.edog", "when": "oneClickRun.testEnvMenuValue == edog" },
+        { "command": "oneClickRun.changeTestEnv.daily", "when": "oneClickRun.testEnvMenuValue == daily" },
+        { "command": "oneClickRun.changeTestEnv.dxt", "when": "oneClickRun.testEnvMenuValue == dxt" },
+        { "command": "oneClickRun.changeTestEnv.msit", "when": "oneClickRun.testEnvMenuValue == msit" },
+        { "command": "oneClickRun.changeTestEnv.canary1", "when": "oneClickRun.testEnvMenuValue == canary1" },
+        { "command": "oneClickRun.changeTestEnv.canary2", "when": "oneClickRun.testEnvMenuValue == canary2" },
+        { "command": "oneClickRun.changeTestStorage.fabricsql", "when": "oneClickRun.testStorageMenuValue == fabricsql" },
+        { "command": "oneClickRun.changeTestStorage.onelake", "when": "oneClickRun.testStorageMenuValue == onelake" },
+        { "command": "oneClickRun.commentFlag", "when": "oneClickRun.commentActionFlag == comment" },
+        { "command": "oneClickRun.uncommentFlag", "when": "oneClickRun.commentActionFlag == uncomment" },
+        { "command": "oneClickRun.commentQuickship", "when": "oneClickRun.commentActionQuickship == comment" },
+        { "command": "oneClickRun.uncommentQuickship", "when": "oneClickRun.commentActionQuickship == uncomment" },
+        { "command": "oneClickRun.commentShards", "when": "oneClickRun.commentActionShards == comment" },
+        { "command": "oneClickRun.uncommentShards", "when": "oneClickRun.commentActionShards == uncomment" },
+        { "command": "oneClickRun.commentTags", "when": "oneClickRun.commentActionTags == comment" },
+        { "command": "oneClickRun.uncommentTags", "when": "oneClickRun.commentActionTags == uncomment" },
+        { "command": "oneClickRun.editTags", "when": "oneClickRun.commentActionTags" },
+        { "command": "oneClickRun.setHeadlessTrue", "when": "oneClickRun.hasHeadless" },
+        { "command": "oneClickRun.setHeadlessFalse", "when": "oneClickRun.hasHeadless" },
+        { "command": "oneClickRun.setCDPTrue", "when": "oneClickRun.hasCDP" },
+        { "command": "oneClickRun.setCDPFalse", "when": "oneClickRun.hasCDP" },
+        { "command": "oneClickRun.setScreenRecorderTrue", "when": "oneClickRun.hasScreenRecorder" },
+        { "command": "oneClickRun.setScreenRecorderFalse", "when": "oneClickRun.hasScreenRecorder" },
+        { "command": "oneClickRun.startCDPBrowser", "when": "oneClickRun.hasCDPBrowser" }
+      ],
       "explorer/context": [
         {
           "command": "copyRelativePath.Workspace",
@@ -135,12 +240,12 @@
         {
           "command": "oneClickRun.ExecuteScripts",
           "group": "0_copypath1@4",
-          "when": "resourceExtname == '.js' && oneClickRun.hasExecuteScript"
+          "when": "(resourceExtname == '.js' || resourceFilename =~ /\\.spec\\.ts$/) && oneClickRun.hasExecuteScript"
         },
         {
           "command": "oneClickRun.ExecuteScriptsInDebug",
           "group": "0_copypath1@5",
-          "when": "resourceExtname == '.js' && oneClickRun.hasExecuteScript"
+          "when": "(resourceExtname == '.js' || resourceFilename =~ /\\.spec\\.ts$/) && oneClickRun.hasExecuteScript"
         },
         {
           "command": "oneClickRun.runWithPlaywright",
@@ -149,7 +254,7 @@
         },
         {
           "command": "oneClickRun.runWithPlaywrightDebug",
-          "group": "0_copypath2@1",
+          "group": "0_copypath2@2",
           "when": "resourceFilename =~ /\\.spec\\.(js|ts)$/ && workspace.hasPlaywright"
         },
         {
@@ -241,8 +346,8 @@
         },
         {
           "command": "oneClickRun.closeAllGitBash",
-          "group": "0_copypath@3",
-          "when": "oneClickRun.gitBashRunning"
+          "group": "0_copypath@4",
+          "when": "isWindows && oneClickRun.gitBashRunning"
         },
         {
           "command": "copyRelativePath.Workspace",
@@ -264,7 +369,72 @@
         },
         {
           "command": "oneClickRun.startCDPBrowser",
+          "when": "oneClickRun.hasCDPBrowser",
           "group": "0_copypath01@2"
+        },
+        {
+          "command": "oneClickRun.changeTestEnv",
+          "when": "oneClickRun.testEnvMenuValue == other",
+          "group": "0_copypath01@3"
+        },
+        {
+          "command": "oneClickRun.changeTestStorage",
+          "when": "oneClickRun.testStorageMenuValue == other",
+          "group": "0_copypath01@4"
+        },
+        { "command": "oneClickRun.changeTestEnv.cst", "when": "oneClickRun.testEnvMenuValue == cst", "group": "0_copypath01@3" },
+        { "command": "oneClickRun.changeTestEnv.edog", "when": "oneClickRun.testEnvMenuValue == edog", "group": "0_copypath01@3" },
+        { "command": "oneClickRun.changeTestEnv.daily", "when": "oneClickRun.testEnvMenuValue == daily", "group": "0_copypath01@3" },
+        { "command": "oneClickRun.changeTestEnv.dxt", "when": "oneClickRun.testEnvMenuValue == dxt", "group": "0_copypath01@3" },
+        { "command": "oneClickRun.changeTestEnv.msit", "when": "oneClickRun.testEnvMenuValue == msit", "group": "0_copypath01@3" },
+        { "command": "oneClickRun.changeTestEnv.canary1", "when": "oneClickRun.testEnvMenuValue == canary1", "group": "0_copypath01@3" },
+        { "command": "oneClickRun.changeTestEnv.canary2", "when": "oneClickRun.testEnvMenuValue == canary2", "group": "0_copypath01@3" },
+        { "command": "oneClickRun.changeTestStorage.fabricsql", "when": "oneClickRun.testStorageMenuValue == fabricsql", "group": "0_copypath01@4" },
+        { "command": "oneClickRun.changeTestStorage.onelake", "when": "oneClickRun.testStorageMenuValue == onelake", "group": "0_copypath01@4" },
+        {
+          "command": "oneClickRun.commentFlag",
+          "when": "oneClickRun.commentActionFlag == comment",
+          "group": "0_copypath01@5"
+        },
+        {
+          "command": "oneClickRun.uncommentFlag",
+          "when": "oneClickRun.commentActionFlag == uncomment",
+          "group": "0_copypath01@5"
+        },
+        {
+          "command": "oneClickRun.commentQuickship",
+          "when": "oneClickRun.commentActionQuickship == comment",
+          "group": "0_copypath01@6"
+        },
+        {
+          "command": "oneClickRun.uncommentQuickship",
+          "when": "oneClickRun.commentActionQuickship == uncomment",
+          "group": "0_copypath01@6"
+        },
+        {
+          "command": "oneClickRun.commentShards",
+          "when": "oneClickRun.commentActionShards == comment",
+          "group": "0_copypath01@7"
+        },
+        {
+          "command": "oneClickRun.uncommentShards",
+          "when": "oneClickRun.commentActionShards == uncomment",
+          "group": "0_copypath01@7"
+        },
+        {
+          "command": "oneClickRun.commentTags",
+          "when": "oneClickRun.commentActionTags == comment",
+          "group": "0_copypath01@8"
+        },
+        {
+          "command": "oneClickRun.uncommentTags",
+          "when": "oneClickRun.commentActionTags == uncomment",
+          "group": "0_copypath01@8"
+        },
+        {
+          "command": "oneClickRun.editTags",
+          "when": "oneClickRun.commentActionTags",
+          "group": "0_copypath01@9"
         },
         {
           "command": "oneClickRun.setHeadlessTrue",
@@ -342,22 +512,22 @@
       {
         "command": "oneClickRun.RunExecuteScripts",
         "key": "shift+alt+t",
-        "when": "editorTextFocus"
+        "when": "editorTextFocus && oneClickRun.hasExecuteScript"
       },
       {
         "command": "oneClickRun.RunExecuteScriptsDebug",
         "key": "shift+alt+y",
-        "when": "editorTextFocus"
+        "when": "editorTextFocus && oneClickRun.hasExecuteScript"
       },
       {
         "command": "oneClickRun.ExecuteScripts",
         "key": "shift+alt+x",
-        "when": "editorTextFocus"
+        "when": "editorTextFocus && (resourceExtname == '.js' || resourceFilename =~ /\\.spec\\.ts$/) && oneClickRun.hasExecuteScript"
       },
       {
         "command": "oneClickRun.ExecuteScriptsInDebug",
         "key": "shift+alt+d",
-        "when": "editorTextFocus"
+        "when": "editorTextFocus && (resourceExtname == '.js' || resourceFilename =~ /\\.spec\\.ts$/) && oneClickRun.hasExecuteScript"
       },
       {
         "command": "copyRelativePath.Workspace",
@@ -367,47 +537,47 @@
       {
         "command": "oneClickRun.allureServe",
         "key": "shift+alt+s",
-        "when": "editorTextFocus"
+        "when": "editorTextFocus && oneClickRun.hasAllureResults"
       },
       {
         "command": "oneClickRun.allureGenerate",
         "key": "shift+alt+g",
-        "when": "editorTextFocus"
+        "when": "editorTextFocus && oneClickRun.hasAllureResults"
       },
       {
         "command": "oneClickRun.runWithPlaywrightHeaded",
         "key": "shift+alt+p",
-        "when": "editorTextFocus"
+        "when": "editorTextFocus && resourceFilename =~ /\\.spec\\.(js|ts)$/ && workspace.hasPlaywright"
       },
       {
         "command": "oneClickRun.runWithPlaywrightDebugHeaded",
         "key": "shift+alt+o",
-        "when": "editorTextFocus"
+        "when": "editorTextFocus && resourceFilename =~ /\\.spec\\.(js|ts)$/ && workspace.hasPlaywright"
       },
       {
         "command": "oneClickRun.setHeadlessTrue",
         "key": "shift+alt+h",
-        "when": "oneClickRun.hasHeadless && oneClickRun.headlessValue == false"
+        "when": "editorTextFocus && oneClickRun.hasHeadless && oneClickRun.headlessValue == false"
       },
       {
         "command": "oneClickRun.setHeadlessFalse",
         "key": "shift+alt+h",
-        "when": "oneClickRun.hasHeadless && oneClickRun.headlessValue == true"
+        "when": "editorTextFocus && oneClickRun.hasHeadless && oneClickRun.headlessValue == true"
       },
       {
         "command": "oneClickRun.runWithNode",
         "key": "shift+alt+n",
-        "when": "resourceExtname == '.js'"
+        "when": "editorTextFocus && resourceExtname == '.js' && !(resourceFilename =~ /\\.spec\\.(js|ts)$/)"
       },
       {
         "command": "oneClickRun.runWithNodeDebug",
         "key": "shift+alt+m",
-        "when": "resourceExtname == '.js'"
+        "when": "editorTextFocus && resourceExtname == '.js' && !(resourceFilename =~ /\\.spec\\.(js|ts)$/)"
       },
       {
         "command": "oneClickRun.closeAllGitBash",
         "key": "shift+alt+w",
-        "when": "editorTextFocus"
+        "when": "editorTextFocus && isWindows && oneClickRun.gitBashRunning"
       }
     ]
   },
